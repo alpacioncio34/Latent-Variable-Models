@@ -37,6 +37,14 @@ print(np.sum(toy_ppca["X"] ** 3))  # must be 273244.3990646409
 # %%
 # Impact of noise
 # YOUR CODE HERE
+toy_ppca = ppca_gen(Z=1, sigma2=10, seed=0)
+ppca_plot_2d(toy_ppca)
+print(np.sum(toy_ppca["X"] ** 3))  # must be 273244.3990646409
+
+
+toy_ppca = ppca_gen(Z=1, sigma2=0.1, seed=0)
+ppca_plot_2d(toy_ppca)
+print(np.sum(toy_ppca["X"] ** 3))  # must be 273244.3990646409
 
 # %% [markdown]
 # ## 1b) Maximum Likelihood Estimation
