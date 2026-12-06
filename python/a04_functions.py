@@ -41,30 +41,29 @@ def ppca_mle(X, Z):
     # standard matrix/vector operations and svd(...).
     # YOUR CODE HERE
 
-    # Mean: Empirical sample mean across all N observations
-    mu_mle = (1/N)*np.sum(X,axis=0)
+    # 1. Empirical sample mean
+    mu_mle = np.mean(X, axis=0)
 
-    # Center the data, just by substracting the mean
+    # 2. Center the data
     X_centered = X - mu_mle
 
-    # Computing SVD on X_centered
-    U,s,Vt = svd(X_centered,full_matrices=True)
+    # 3. Compute the sample covariance matrix (shape: D x D)
+    # Using rowvar=False because features are columns
+    S = np.cov(X_centered, rowvar=True, bias=True) # bias=True divides by N instead of N-1
 
-    # Lambda
-    lambdas = (s ** 2) / N
+    # 4. Eigen-decomposition of the covariance matrix
+    evals, evecs = np.linalg.eigh(S)
 
-    # 4. Noise variance: average of the remaining (discarded) eigenvalues
-    sigma2_mle = np.mean(lambdas[Z:])
+    # eigh returns eigenvalues in ascending order; sort them in descending order
+    idx = np.argsort(evals)[::-1]
+    evals = evals[idx]
+    evecs = evecs[:, idx]
 
-    # 5. Weight matrix: take the first Z principal directions from Vt
-    # Vt has shape (min(N, D), D), so the first Z rows are the top Z eigenvectors
-    V_q = Vt[:Z, :].T  # Shape: (D, Z)
-    
-    # Scaling factor: sqrt(lambda_i - sigma^2) for each of the top Z components
-    scaling = np.sqrt(np.maximum(0, lambdas[:Z] - sigma2_mle))
-    
-    # W_mle = V_q * sqrt(Lambda_q - sigma^2 * I)
-    W_mle = V_q * scaling
+    # 5. Noise variance: average of the discarded (smallest) eigenvalues from Z to D
+    sigma2_mle = np.mean(evals[Z:])
+
+    # 6. Weight matrix: take the top Z eigenvectors and scale them
+    W_mle = evecs[:, :Z] * np.sqrt(np.maximum(0, evals[:Z] - sigma2_mle))
 
     return dict(mu=mu_mle, W=W_mle, sigma2=sigma2_mle)
 
