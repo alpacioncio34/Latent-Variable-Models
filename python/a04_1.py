@@ -37,14 +37,8 @@ print(np.sum(toy_ppca["X"] ** 3))  # must be 273244.3990646409
 # %%
 # Impact of noise
 # YOUR CODE HERE
-toy_ppca = ppca_gen(Z=1, sigma2=10, seed=0)
-ppca_plot_2d(toy_ppca)
-print(np.sum(toy_ppca["X"] ** 3))  # must be 273244.3990646409
-
-
-toy_ppca = ppca_gen(Z=1, sigma2=0.1, seed=0)
-ppca_plot_2d(toy_ppca)
-print(np.sum(toy_ppca["X"] ** 3))  # must be 273244.3990646409
+for sigma2 in [0.1, 10]:  # don't overwrite toy_ppca, the tests below need it
+    ppca_plot_2d(ppca_gen(Z=1, sigma2=sigma2, seed=0))
 
 # %% [markdown]
 # ## 1b) Maximum Likelihood Estimation
@@ -86,6 +80,8 @@ X = np.loadtxt("data/secret_ppca.csv", delimiter=",")
 # %%
 # Determine a suitable choice of L using a scree plot.
 # Your code here
+nextplot()
+plt.plot(range(1, X.shape[1] + 1), svd(X - X.mean(0), compute_uv=False) ** 2 / len(X), ".-")
 
 # %%
 # Determine a suitable choice of Z using validation data.
@@ -95,3 +91,8 @@ X_valid = X[split:,]
 
 # %%
 # YOUR CODE HERE
+Zs = range(1, 50)  # training data has rank 74: sigma2 -> 0 for large Z
+nll = [ppca_nll(X_valid, ppca_mle(X_train, Z)) for Z in Zs]
+nextplot()
+plt.plot(Zs, nll, ".-")
+print(Zs[np.argmin(nll)])

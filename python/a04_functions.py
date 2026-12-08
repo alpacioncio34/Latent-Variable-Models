@@ -32,38 +32,15 @@ def ppca_mle(X, Z):
     """
     N, D = X.shape
 
-    mu_mle = None
-    W_mle = None
-    sigma2_mle = None
-
     # Compute the ML estimates of the PPCA model parameters: mu_mle, sigma2_mle (based
     # on mu_mle), and W_mle (based on mu_mle and sigma2_mle). In your code, only use
     # standard matrix/vector operations and svd(...).
     # YOUR CODE HERE
-
-    # 1. Empirical sample mean
-    mu_mle = np.mean(X, axis=0)
-
-    # 2. Center the data
-    X_centered = X - mu_mle
-
-    # 3. Compute the sample covariance matrix (shape: D x D)
-    # Using rowvar=False because features are columns
-    S = np.cov(X_centered, rowvar=True, bias=True) # bias=True divides by N instead of N-1
-
-    # 4. Eigen-decomposition of the covariance matrix
-    evals, evecs = np.linalg.eigh(S)
-
-    # eigh returns eigenvalues in ascending order; sort them in descending order
-    idx = np.argsort(evals)[::-1]
-    evals = evals[idx]
-    evecs = evecs[:, idx]
-
-    # 5. Noise variance: average of the discarded (smallest) eigenvalues from Z to D
-    sigma2_mle = np.mean(evals[Z:])
-
-    # 6. Weight matrix: take the top Z eigenvectors and scale them
-    W_mle = evecs[:, :Z] * np.sqrt(np.maximum(0, evals[:Z] - sigma2_mle))
+    mu_mle = X.mean(axis=0)
+    _, s, Vt = svd(X - mu_mle, full_matrices=False)
+    evals = s**2 / N
+    sigma2_mle = evals[Z:].mean() if Z < D else 0.0
+    W_mle = Vt[:Z].T * np.sqrt(evals[:Z] - sigma2_mle)
 
     return dict(mu=mu_mle, W=W_mle, sigma2=sigma2_mle)
 
@@ -79,6 +56,8 @@ def ppca_nll(X, model):
     N, D = X.shape
 
     # YOUR CODE HERE
+    C = model["W"] @ model["W"].T + model["sigma2"] * np.eye(D)
+    return -scipy.stats.multivariate_normal(model["mu"], C).logpdf(X).sum()
 
 
 # %% [markdown]
