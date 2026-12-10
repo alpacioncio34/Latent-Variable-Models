@@ -63,75 +63,84 @@ def ppca_nll(X, model):
 # %% [markdown]
 # ## GMM
 
-
 # %%
 def gmm_e(X, model, return_P=False):
     """Perform the E step of EM for a GMM (MLE estimate).
-
+ 
     `model` is a dictionary holding model parameters (keys `mu`, `Sigma`, and `pi`
     defined as in `gmm_gen`).
-
-    Returns a NxK matrix of cluster membership probabilities. If `return_P` is true,
-    also returns an NxK matrix holding the density of each data point (row) for each
-    component (column).
-
+ 
+    Returns a NxK matrix of cluster membership probabilities. If `return_P` is True,
+    also returns an NxK matrix holding the density of each data point (row) for
+    each component (column).
     """
     mu, Sigma, pi = model["mu"], model["Sigma"], model["pi"]
     N, D = X.shape
     K = len(pi)
-
+ 
     W = None
     P = None
-
-    # YOUR CODE HERE
-
+ 
+    P = np.zeros((N, K))
+    for i in range(K):
+        dist = scipy.stats.multivariate_normal(mean=mu[i], cov=Sigma[i])
+        P[:, i] = dist.pdf(X)
+    W = P * pi
+    W = W / W.sum(axis=1, keepdims=True)
+ 
     # all done
     if return_P:
         return W, P
     else:
         return W
-
-
+ 
+ 
 # %%
 def gmm_m(X, W):
     """Perform the M step of EM for a GMM (MLE estimate).
-
-    `W` is the NxK cluster membership matrix computed in the E step. Returns a new model
-    (dictionary with keys `mu`, `Sigma`, and `pi` defined as in `gmm_gen`).
-
+ 
+    `W` is the NxK cluster membership matrix computed in the E step. Returns a new
+    model (dictionary with keys `mu`, `Sigma`, and `pi` defined as in `gmm_gen`).
     """
     N, D = X.shape
     K = W.shape[1]
+ 
     mu = None
     Sigma = None
     pi = None
-
-    # YOUR CODE HERE
-
+ 
+    mu = []
+    Sigma = []
+    pi = W.sum(axis=0) / N
+    for i in range(K):
+        w = W[:, i]
+        mu_i = (w @ X) / w.sum()
+        Sigma_i = np.cov(X.T, aweights=w, ddof=0)
+        mu.append(mu_i)
+        Sigma.append(Sigma_i)
+ 
     return dict(mu=mu, Sigma=Sigma, pi=pi)
-
-
+ 
+ 
 # %%
 # you do not need to modify this method
 def gmm_fit(X, K, max_iter=100, mu0=None, Sigma0=None, pi0=None, gmm_m=gmm_m):
     """Fit a GMM model using EM.
-
-    `K` refers to the number of mixture components to fit. `mu0`, `Sigma0`, and `pi0`
-    are initial parameters (automatically set when unspecified).
-
+ 
+    `K` refers to the number of mixture components to fit. `mu0`, `Sigma0`, and
+    `pi0` are initial parameters (automatically set when unspecified).
     """
     N, D = X.shape
-
     if mu0 is None:
         mu0 = [np.random.randn(D) for k in range(K)]
     if Sigma0 is None:
         Sigma0 = [np.eye(D) * 10 for k in range(K)]
     if pi0 is None:
         pi0 = np.ones(K) / K
-
+ 
     model = dict(mu=mu0, Sigma=Sigma0, pi=pi0)
     for it in range(max_iter):
         W = gmm_e(X, model)
         model = gmm_m(X, W)
-
     return model
+ 

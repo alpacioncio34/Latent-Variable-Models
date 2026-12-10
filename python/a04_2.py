@@ -1,35 +1,20 @@
-# ---
-# jupyter:
-#   jupytext:
-#     text_representation:
-#       extension: .py
-#       format_name: percent
-#       format_version: '1.3'
-#       jupytext_version: 1.19.4
-#   kernelspec:
-#     display_name: py3
-#     language: python
-#     name: py3
-# ---
+# %% [markdown]
+# # a04_2
 
 # %%
 import numpy as np
 import matplotlib.pyplot as plt
-
 from sklearn.cluster import KMeans
 
+# (Jupyter magics from the original notebook, not valid in a plain .py file:)
 # %load_ext autoreload
 # %autoreload 2
-
 from a04_helper import *
 from a04_functions import gmm_e, gmm_m, gmm_fit
 
-
 # %% [markdown]
-# # 2 Gaussian Mixture Models
-
-# %% [markdown]
-# ## 2a) Toy data
+# ## 2 Gaussian Mixture Models
+# ### 2a) Toy data
 
 # %%
 # Generate a toy dataset and plot it.
@@ -45,14 +30,12 @@ toy_gmm = gmm_gen(
     np.array([0.1, 0.2, 0.25, 0.1, 0.35]),
     seed=4,
 )
-
 print(np.sum(toy_gmm["X"] ** 3))  # must be -4380876.753061278
-
 plot_xy(toy_gmm["X"][:, 0], toy_gmm["X"][:, 1], toy_gmm["components"], alpha=0.1)
 plt.show()
 
 # %% [markdown]
-# ## 2b) K-Means
+# ### 2b) K-Means
 
 # %%
 # Fit 5 clusters using k-means.
@@ -61,19 +44,17 @@ plot_xy(toy_gmm["X"][:, 0], toy_gmm["X"][:, 1], kmeans.labels_, alpha=0.1)
 plt.show()
 
 # %% [markdown]
-# ## 2c) Fit a GMM
+# ### 2c) Fit a GMM
 
 # %%
 # Implement the E step of fitting a GMM with MLE by completing gmm_e in a04_functions.py.
-
-# %%
 # Test your solution. This should produce:
-# (array([[9.99999999e-01, 8.65221693e-10, 1.59675131e-23, 1.14015011e-41, 2.78010004e-65],
-# [1.00000000e+00, 3.75078862e-12, 1.55035521e-23, 1.28102693e-34, 1.86750812e-46],
-# [9.99931809e-01, 6.81161224e-05, 7.23302032e-08, 2.17176125e-09, 1.62736835e-10]]),
-# array([[1.71811600e-08, 5.94620494e-18, 1.82893598e-31, 9.79455071e-50, 1.59217812e-73],
-# [1.44159783e-15, 2.16285148e-27, 1.48999246e-38, 9.23362817e-50, 8.97398547e-62],
-# [1.85095927e-09, 5.04355064e-14, 8.92595932e-17, 2.01005787e-18, 1.00413265e-19]]))
+# (array([[9.99999999e-01, 8.65221693e-10, 1.59675131e-23, 1.14015011e-41, 2.780...
+#         [1.00000000e+00, 3.75078862e-12, 1.55035521e-23, 1.28102693e-34, 1.86750812e-4...
+#         [9.99931809e-01, 6.81161224e-05, 7.23302032e-08, 2.17176125e-09, 1.62736835e-1...
+#  array([[1.71811600e-08, 5.94620494e-18, 1.82893598e-31, 9.79455071e-50, 1.5921...
+#         [1.44159783e-15, 2.16285148e-27, 1.48999246e-38, 9.23362817e-50, 8.97398547e-6...
+#         [1.85095927e-09, 5.04355064e-14, 8.92595932e-17, 2.01005787e-18, 1.00413265e-1...
 dummy_model = dict(
     mu=[np.array([k, k + 1]) for k in range(5)],
     Sigma=[np.array([[3, 1], [1, 2]]) / (k + 1) for k in range(5)],
@@ -82,9 +63,7 @@ dummy_model = dict(
 gmm_e(toy_gmm["X"][:3,], dummy_model, return_P=True)
 
 # %%
-# Now, implement the M step of fitting a GMM with MLE by completing gmm_e in a04_functions.py.
-
-# %%
+# Now, implement the M step of fitting a GMM with MLE by completing gmm_m in a04_functions.py.
 # Test your solution. This should produce:
 # {'mu': [array([ 6.70641574, -0.47971125]),
 #   array([8.2353509 , 2.52134815]),
@@ -98,26 +77,33 @@ gmm_e(toy_gmm["X"][:3,], dummy_model, return_P=True)
 #  'pi': array([0.13333333, 0.53333333, 0.33333333])}
 gmm_m(toy_gmm["X"][:3,], np.array([[0.1, 0.2, 0.7], [0.3, 0.4, 0.3], [0.0, 1.0, 0.0]]))
 
-
 # %% [markdown]
-# ## 2d+2e) Experiment with GMMs for the toy data
+# ### 2d+2e) Experiment with GMMs for the toy data
 
 # %%
-
-# %%
-# Fit on toy data and color each point by most likely component. Also try fitting with 4
-# or 6 components.
+# Fit on toy data and color each point by most likely component. Also try fitting
+# with 4 or 6 components.
 toy_gmm_fit = gmm_fit(toy_gmm["X"], 5)
-# YOUR CODE HERE
+a = gmm_e(toy_gmm["X"], toy_gmm_fit)
+l = np.argmax(a, axis=1)
+plot_xy(toy_gmm["X"][:, 0], toy_gmm["X"][:, 1], l, alpha=0.5)
+plt.show()
+
+# %%
+for K in [4, 6]:
+    for i in range(3):
+        a = gmm_e(toy_gmm["X"], gmm_fit(toy_gmm["X"], K))
+        l = np.argmax(a, axis=1)
+        plot_xy(toy_gmm["X"][:, 0], toy_gmm["X"][:, 1], l, alpha=0.5)
+        plt.title(f"K={K}, try{i+1}")
+        plt.show()
 
 # %% [markdown]
-# ## 2f) Discover the Secret (optional)
+# ### 2f) Discover the Secret (optional)
 
 # %%
 # Load the secret data.
 X = np.loadtxt("data/secret_gmm.csv", delimiter=",")
 
-
 # %%
 # How many components are hidden in this data?
-
